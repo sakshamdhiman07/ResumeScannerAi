@@ -7,14 +7,7 @@ import {
 } from "lucide-react";
 import "../styles/Seeker.css";
 
-const getApiBase = () => {
-  const envUrl = import.meta.env.VITE_API_URL;
-  if (envUrl && envUrl.trim() !== "") return envUrl.replace(/\/$/, "");
-  if (window.location.hostname === "localhost") return "http://localhost:8000";
-  return "https://resumescannerai-backend.onrender.com";
-};
-
-const API = getApiBase();
+const API = "/api";
 
 const DOMAINS = [
   "Web Developer", "Backend Engineer", "Machine Learning", "Data Science",

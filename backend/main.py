@@ -5,7 +5,7 @@ import shutil
 import pdfplumber
 import docx
 import os
-import uuid
+import tempfile
 import re
 import json
 
@@ -28,12 +28,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# ---------------- FOLDERS ----------------
-BASE_UPLOAD = "uploads"
-DATASET_DIR = "uploads/sample_dataset"
-os.makedirs(BASE_UPLOAD, exist_ok=True)
-os.makedirs(DATASET_DIR, exist_ok=True)
 
 # ---------------- READ PDF ----------------
 def read_pdf(path):
@@ -774,7 +768,7 @@ def generate_feedback(parsed, score, role, ats_score):
 
 
 # ================ ROOT ================
-@app.get("/")
+@app.get("/api/")
 def home():
     return {
         "msg": "🔥 RANKER.AI Backend v3.0 — PRODUCTION READY 🔥",
@@ -785,13 +779,13 @@ def home():
 
 
 # ================ GET AVAILABLE ROLES ================
-@app.get("/roles")
+@app.get("/api/roles")
 def get_roles():
     return {"roles": list(ROLE_RULES.keys())}
 
 
 # ================ UPLOAD & ANALYZE ================
-@app.post("/upload")
+@app.post("/api/upload")
 async def upload_files(
     role: str = Form(...),
     files: List[UploadFile] = File(...),
@@ -806,11 +800,10 @@ async def upload_files(
     total_skills_found = set()
 
     for file in files:
+        path = None
         try:
-            unique_name = f"{uuid.uuid4()}_{file.filename}"
-            path = os.path.join(DATASET_DIR, unique_name)
-
-            with open(path, "wb") as buffer:
+            with tempfile.NamedTemporaryFile(delete=False) as buffer:
+                path = buffer.name
                 shutil.copyfileobj(file.file, buffer)
 
             text = ""
@@ -897,6 +890,9 @@ async def upload_files(
 
         except Exception as e:
             print("[CRASH FILE]:", file.filename, e)
+        finally:
+            if path and os.path.exists(path):
+                os.unlink(path)
 
     results.sort(key=lambda x: x["score"], reverse=True)
 
